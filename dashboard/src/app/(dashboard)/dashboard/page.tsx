@@ -26,6 +26,7 @@ import { descreverSelecaoSituacoes, nomesDoPadrao } from '@/components/filtros/f
 import { useRankingProdutos, type OrdenarRankingPor } from '@/hooks/use-ranking-produtos'
 import { obterRangePreset, obterRangeComparacao, modoComparacaoPadrao, rotuloRange, type ModoComparacao, type PeriodoPreset, type RangeData } from '@/lib/date-ranges'
 import { formatarMoeda, formatarNumero } from '@/lib/formatters'
+import { calcularVariacao } from '@/lib/comparacao-ranking'
 
 /** Atualização automática dos dados (sem botão de atualizar): a cada 10 minutos. */
 const INTERVALO_ATUALIZACAO_MS = 10 * 60 * 1000
@@ -90,7 +91,7 @@ export default function DashboardPage() {
   const mostrarVendasPorHora = abaDeCanal?.grupo === 'Nuvemshop'
   const { dados: vendasPorHora, loading: carregandoPorHora } = useVendasPorHora({ atual, ativo: mostrarVendasPorHora, refreshToken })
   const { situacoes } = useSituacoesPedido({ atual, canais: canaisEfetivos, refreshToken })
-  const { kpisAtual, kpisComparacao, evolucao, porCanal, loading, error, atualizadoEm } = useVendasDashboard({
+  const { kpisAtual, kpisComparacao, evolucao, porCanal, porCanalComparacao, loading, error, atualizadoEm } = useVendasDashboard({
     atual,
     comparacao,
     canais: canaisEfetivos,
@@ -105,8 +106,9 @@ export default function DashboardPage() {
     const comVenda = new Set(porCanal.filter((c) => Number(c.faturamento) > 0).map((c) => c.id_loja))
     return canais.filter((c) => comVenda.has(c.id_loja) || canaisSelecionados?.includes(c.id_loja))
   }, [canais, porCanal, canaisSelecionados])
-  const { ranking, porCategoria, porMarca } = useRankingProdutos({
+  const { ranking, porCategoria, porMarca, comparado } = useRankingProdutos({
     atual,
+    comparacao,
     canais: canaisEfetivos,
     situacoes: situacoesEfetivas,
     ordenarPor: ordenarRankingPor,
@@ -294,22 +296,42 @@ export default function DashboardPage() {
           <VendasPorCanalChart
             dados={canaisDaAba ? porCanal.filter((c) => canaisDaAba.includes(c.id_loja)) : porCanal}
             onSelecionarCanal={abaDeCanal ? undefined : (idLoja) => setCanaisSelecionados([idLoja])}
+            comparacao={porCanalComparacao && canaisDaAba ? porCanalComparacao.filter((c) => canaisDaAba.includes(c.id_loja)) : porCanalComparacao}
+            rotuloComparacao={rotuloPeriodoComparacao}
           />
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <RankingProdutos produtos={ranking} ordenarPor={ordenarRankingPor} onOrdenarPorChange={setOrdenarRankingPor} />
+            <RankingProdutos
+              produtos={ranking}
+              ordenarPor={ordenarRankingPor}
+              onOrdenarPorChange={setOrdenarRankingPor}
+              comparado={comparado?.produtos ?? null}
+              rotuloComparacao={rotuloPeriodoComparacao}
+            />
             <div className="flex flex-col gap-4">
               <RankingBarChart
                 titulo="Vendas por categoria"
                 descricao="Participação de cada categoria no faturamento do período"
                 dados={porCategoria}
                 chaveLabel="categoria_descricao"
+                variacaoDoItem={
+                  comparado
+                    ? (item) => calcularVariacao(Number(item.faturamento), comparado.categorias.porChave.get(item.categoria_descricao), comparado.categorias.completo)
+                    : undefined
+                }
+                rotuloComparacao={rotuloPeriodoComparacao}
               />
               <RankingBarChart
                 titulo="Vendas por marca"
                 descricao="Participação de cada marca no faturamento do período"
                 dados={porMarca}
                 chaveLabel="marca"
+                variacaoDoItem={
+                  comparado
+                    ? (item) => calcularVariacao(Number(item.faturamento), comparado.marcas.porChave.get(item.marca), comparado.marcas.completo)
+                    : undefined
+                }
+                rotuloComparacao={rotuloPeriodoComparacao}
               />
             </div>
           </div>

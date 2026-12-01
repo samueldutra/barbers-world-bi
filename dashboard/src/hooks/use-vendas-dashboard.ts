@@ -67,6 +67,7 @@ export function useVendasDashboard({ atual, comparacao, canais, situacoes, refre
   const [kpisComparacao, setKpisComparacao] = useState<KpisVendas>(KPIS_VAZIO)
   const [evolucao, setEvolucao] = useState<EvolucaoComparada[]>([])
   const [porCanal, setPorCanal] = useState<VendaPorCanal[]>([])
+  const [porCanalComparacao, setPorCanalComparacao] = useState<VendaPorCanal[] | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [atualizadoEm, setAtualizadoEm] = useState<Date | null>(null)
@@ -81,7 +82,7 @@ export function useVendasDashboard({ atual, comparacao, canais, situacoes, refre
       const { data_inicial, data_final } = formatarRangeParaAPI(atual)
       const comp = comparacao ? formatarRangeParaAPI(comparacao) : null
 
-      const [kpiAtualRes, kpiCompRes, evolAtualRes, evolCompRes, canalRes] = await Promise.all([
+      const [kpiAtualRes, kpiCompRes, evolAtualRes, evolCompRes, canalRes, canalCompRes] = await Promise.all([
         supabase.rpc('obter_kpis_vendas', {
           p_schema_name: tenantSchema(),
           p_data_inicial: data_inicial,
@@ -120,6 +121,14 @@ export function useVendasDashboard({ atual, comparacao, canais, situacoes, refre
           p_data_final: data_final,
           p_situacoes: situacoes,
         }),
+        comp
+          ? supabase.rpc('obter_vendas_por_canal', {
+              p_schema_name: tenantSchema(),
+              p_data_inicial: comp.data_inicial,
+              p_data_final: comp.data_final,
+              p_situacoes: situacoes,
+            })
+          : Promise.resolve({ data: null, error: null }),
       ])
 
       if (kpiAtualRes.error) throw kpiAtualRes.error
@@ -127,10 +136,12 @@ export function useVendasDashboard({ atual, comparacao, canais, situacoes, refre
       if (evolAtualRes.error) throw evolAtualRes.error
       if (evolCompRes.error) throw evolCompRes.error
       if (canalRes.error) throw canalRes.error
+      if (canalCompRes.error) throw canalCompRes.error
 
       setKpisAtual((kpiAtualRes.data?.[0] as KpisVendas) ?? KPIS_VAZIO)
       setKpisComparacao((kpiCompRes.data?.[0] as KpisVendas) ?? KPIS_VAZIO)
       setPorCanal((canalRes.data as VendaPorCanal[]) ?? [])
+      setPorCanalComparacao(comp ? ((canalCompRes.data as VendaPorCanal[]) ?? []) : null)
 
       const pontosAtual = (evolAtualRes.data as EvolucaoPonto[]) ?? []
       const pontosComp = (evolCompRes.data as EvolucaoPonto[]) ?? []
@@ -182,5 +193,5 @@ export function useVendasDashboard({ atual, comparacao, canais, situacoes, refre
 
   const recarregar = useCallback(() => carregar(false), [carregar])
 
-  return { kpisAtual, kpisComparacao, evolucao, porCanal, loading, error, atualizadoEm, recarregar }
+  return { kpisAtual, kpisComparacao, evolucao, porCanal, porCanalComparacao, loading, error, atualizadoEm, recarregar }
 }

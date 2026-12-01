@@ -4,15 +4,20 @@ import { ProdutoImagem } from '@/components/produto-imagem'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { formatarMoeda, formatarNumero } from '@/lib/formatters'
-import type { OrdenarRankingPor, ProdutoRanking } from '@/hooks/use-ranking-produtos'
+import { chaveProduto, type DadosComparacao, type OrdenarRankingPor, type ProdutoRanking } from '@/hooks/use-ranking-produtos'
+import { calcularVariacao, classeCorVariacao, textoVariacao } from '@/lib/comparacao-ranking'
 
 interface Props {
   produtos: ProdutoRanking[]
   ordenarPor: OrdenarRankingPor
   onOrdenarPorChange: (v: OrdenarRankingPor) => void
+  /** Produtos do período comparado (null = sem comparação). */
+  comparado?: DadosComparacao<ProdutoRanking> | null
+  /** Datas do período comparado, citadas na dica da variação. */
+  rotuloComparacao?: string | null
 }
 
-export function RankingProdutos({ produtos, ordenarPor, onOrdenarPorChange }: Props) {
+export function RankingProdutos({ produtos, ordenarPor, onOrdenarPorChange, comparado, rotuloComparacao }: Props) {
   const totalFaturamento = produtos.reduce((acc, p) => acc + Number(p.faturamento || 0), 0)
 
   return (
@@ -43,6 +48,10 @@ export function RankingProdutos({ produtos, ordenarPor, onOrdenarPorChange }: Pr
           <ul className="divide-y divide-border">
             {produtos.map((produto, index) => {
               const participacao = totalFaturamento > 0 ? (Number(produto.faturamento) / totalFaturamento) * 100 : 0
+              // Variação do faturamento (o número principal da linha), seja qual for a ordenação.
+              const variacao = comparado
+                ? calcularVariacao(Number(produto.faturamento), comparado.porChave.get(chaveProduto(produto))?.faturamento, comparado.completo)
+                : null
               return (
                 <li key={`${produto.id_produto ?? produto.codigo ?? 'produto'}-${index}`} className="flex items-center gap-3 py-3">
                   <span className="w-5 shrink-0 text-sm font-medium text-muted-foreground">{index + 1}</span>
@@ -58,6 +67,18 @@ export function RankingProdutos({ produtos, ordenarPor, onOrdenarPorChange }: Pr
                     <p className="text-xs text-muted-foreground tabular-nums">
                       {formatarNumero(Number(produto.unidades_vendidas))} un · {participacao.toFixed(1)}%
                     </p>
+                    {variacao && (
+                      <p
+                        className={`text-xs font-medium tabular-nums ${classeCorVariacao(variacao)}`}
+                        title={
+                          variacao.anterior !== null
+                            ? `Faturamento antes${rotuloComparacao ? ` (${rotuloComparacao})` : ''}: ${formatarMoeda(variacao.anterior)}`
+                            : 'Sem dado do período comparado (fora dos 100 mais vendidos dele)'
+                        }
+                      >
+                        {textoVariacao(variacao)}
+                      </p>
+                    )}
                   </div>
                 </li>
               )

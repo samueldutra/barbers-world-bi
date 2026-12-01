@@ -3,6 +3,7 @@
 import { usePlotArea } from 'recharts'
 import { useEscalaRem } from '@/hooks/use-escala-rem'
 import { formatarMoeda, formatarMoedaAbreviada } from '@/lib/formatters'
+import { corHexVariacao, textoVariacao, type VariacaoItem } from '@/lib/comparacao-ranking'
 
 const FONTE_PX = 12
 const FOLGA = 6 // espaço entre o fim da barra e o texto (fora) ou a borda da barra (dentro)
@@ -26,7 +27,12 @@ function formatarPercentual2(valor: number) {
 interface Props {
   /** Soma de todas as barras — base do percentual. */
   total: number
+  /** Variação por posição da barra (índice do dado); só aparece com comparação ligada. */
+  variacoes?: (VariacaoItem | null)[]
+  /** false: não escreve valor/% (só a variação) — barras que antes não tinham rótulo. */
+  mostrarValor?: boolean
   // Injetados pelo <LabelList> do recharts:
+  index?: number
   x?: number | string
   y?: number | string
   width?: number | string
@@ -41,7 +47,7 @@ interface Props {
  * contraste ≥ 4,5:1: fora = --foreground sobre o card, dentro = --primary-foreground sobre
  * a barra (--primary).
  */
-export function RotuloValorBarra({ total, x, y, width, height, value }: Props) {
+export function RotuloValorBarra({ total, variacoes, mostrarValor = true, index, x, y, width, height, value }: Props) {
   const area = usePlotArea()
   const escala = useEscalaRem()
   const fontePx = FONTE_PX * escala
@@ -50,31 +56,45 @@ export function RotuloValorBarra({ total, x, y, width, height, value }: Props) {
   if (!area || ![bx, by, bw, bh, v].every(Number.isFinite) || v <= 0) return null
 
   const pct = total > 0 ? formatarPercentual2((v / total) * 100) : null
-  const candidatos = [
-    pct ? `${formatarMoeda(v)} (${pct})` : formatarMoeda(v),
-    pct ? `${formatarMoedaAbreviada(v)} (${pct})` : formatarMoedaAbreviada(v),
-    ...(pct ? [pct] : []),
+  const variacao = index !== undefined ? (variacoes?.[index] ?? null) : null
+  const txtVar = variacao ? textoVariacao(variacao) : null
+  const base = mostrarValor
+    ? [
+        pct ? `${formatarMoeda(v)} (${pct})` : formatarMoeda(v),
+        pct ? `${formatarMoedaAbreviada(v)} (${pct})` : formatarMoedaAbreviada(v),
+        ...(pct ? [pct] : []),
+      ]
+    : []
+  // Do mais completo ao mais curto; a variação tem prioridade sobre o % isolado.
+  const candidatos: { principal: string; variacao: string | null }[] = [
+    ...(txtVar ? base.slice(0, 2).map((principal) => ({ principal, variacao: txtVar })) : []),
+    ...base.slice(0, 2).map((principal) => ({ principal, variacao: null })),
+    ...(txtVar ? [{ principal: '', variacao: txtVar }] : []),
+    ...base.slice(2).map((principal) => ({ principal, variacao: null })),
   ]
+  const corVar = variacao ? corHexVariacao(variacao) : null
   const fimBarra = bx + bw
   const espacoFora = area.x + area.width - fimBarra - folga
   const espacoDentro = bw - 2 * folga
   const cy = by + bh / 2
 
-  for (const texto of candidatos) {
-    const largura = medirTexto(texto, fontePx)
+  for (const c of candidatos) {
+    const completo = c.variacao ? (c.principal ? `${c.principal}  ${c.variacao}` : c.variacao) : c.principal
+    const largura = medirTexto(completo, fontePx)
     if (largura <= espacoFora) {
       return (
         <text x={fimBarra + folga} y={cy} dominantBaseline="central" textAnchor="start" fontSize={fontePx}
-          className="tabular-nums" style={{ fill: 'var(--foreground)', pointerEvents: 'none' }}>
-          {texto}
+          className="tabular-nums" style={{ fill: 'var(--foreground)', pointerEvents: 'none' }} xmlSpace="preserve">
+          {c.principal}
+          {c.variacao && <tspan style={{ fill: corVar ?? 'var(--muted-foreground)', fontWeight: 500 }}>{c.principal ? `  ${c.variacao}` : c.variacao}</tspan>}
         </text>
       )
     }
     if (largura <= espacoDentro) {
       return (
         <text x={fimBarra - folga} y={cy} dominantBaseline="central" textAnchor="end" fontSize={fontePx}
-          className="tabular-nums" style={{ fill: 'var(--primary-foreground)', fontWeight: 500, pointerEvents: 'none' }}>
-          {texto}
+          className="tabular-nums" style={{ fill: 'var(--primary-foreground)', fontWeight: 500, pointerEvents: 'none' }} xmlSpace="preserve">
+          {completo}
         </text>
       )
     }
