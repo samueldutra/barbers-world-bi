@@ -12,10 +12,16 @@ interface KpiCardProps {
   anterior: number
   comComparacao: boolean
   anteriorFormatado: string
+  /** Datas do período comparado (ex.: "01/10 – 12/10"), pra não ficar só "período anterior". */
+  rotuloComparacao?: string | null
+  /** Métrica em que cair é bom (descontos, cancelamentos): a cor da variação se inverte. */
+  melhorQuandoMenor?: boolean
 }
 
-export function KpiCard({ titulo, tooltip, valorFormatado, atual, anterior, comComparacao, anteriorFormatado }: KpiCardProps) {
-  const { percentual, direcao } = formatarVariacao(atual, anterior)
+export function KpiCard({ titulo, tooltip, valorFormatado, atual, anterior, comComparacao, anteriorFormatado, rotuloComparacao, melhorQuandoMenor }: KpiCardProps) {
+  const { percentual, direcao, semBase } = formatarVariacao(atual, anterior)
+  const bom = melhorQuandoMenor ? 'down' : 'up'
+  const ruim = melhorQuandoMenor ? 'up' : 'down'
 
   return (
     <Card>
@@ -36,18 +42,22 @@ export function KpiCard({ titulo, tooltip, valorFormatado, atual, anterior, comC
             <span
               className={cn(
                 'inline-flex items-center gap-0.5 font-medium',
-                direcao === 'up' && 'text-emerald-600 dark:text-emerald-400',
-                direcao === 'down' && 'text-red-600 dark:text-red-400',
+                direcao === bom && 'text-emerald-600 dark:text-emerald-400',
+                direcao === ruim && 'text-red-600 dark:text-red-400',
                 direcao === 'flat' && 'text-muted-foreground'
               )}
             >
               {direcao === 'up' && <ArrowUp className="h-3 w-3" />}
               {direcao === 'down' && <ArrowDown className="h-3 w-3" />}
               {direcao === 'flat' && <Minus className="h-3 w-3" />}
-              {percentual >= 0 ? '+' : ''}
-              {percentual.toFixed(1)}%
+              {semBase
+                ? (atual > 0 ? 'Novo' : '—')
+                : `${percentual >= 0 ? '+' : ''}${percentual.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`}
             </span>
-            <span className="text-muted-foreground">vs {anteriorFormatado} período anterior</span>
+            <span className="text-muted-foreground">
+              vs {anteriorFormatado}
+              {rotuloComparacao ? ` (${rotuloComparacao})` : ' no período anterior'}
+            </span>
           </div>
         ) : (
           <p className="text-xs text-muted-foreground">Sem comparação</p>

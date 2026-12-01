@@ -8,7 +8,7 @@ import { Calendar } from '@/components/ui/calendar'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { formatarData } from '@/lib/formatters'
-import type { PeriodoPreset, RangeData } from '@/lib/date-ranges'
+import { OPCOES_COMPARACAO, type ModoComparacao, type PeriodoPreset, type RangeData } from '@/lib/date-ranges'
 
 const OPCOES_PERIODO: { value: PeriodoPreset; label: string }[] = [
   { value: 'hoje', label: 'Hoje' },
@@ -104,5 +104,23 @@ export function FiltroPeriodo({
         </Popover>
       )}
     </>
+  )
+}
+
+/** Seletor do que o período é comparado (período anterior, mês anterior, ano anterior ou nada). */
+export function FiltroComparacao({ modo, onModoChange }: { modo: ModoComparacao; onModoChange: (m: ModoComparacao) => void }) {
+  return (
+    <Select value={modo} onValueChange={(v) => onModoChange(v as ModoComparacao)}>
+      <SelectTrigger className="w-48" size="sm" aria-label="Comparação">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {OPCOES_COMPARACAO.map((op) => (
+          <SelectItem key={op.value} value={op.value}>
+            {op.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   )
 }

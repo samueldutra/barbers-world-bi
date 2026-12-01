@@ -14,7 +14,7 @@ import { KpiCard } from '@/components/dashboard/kpi-card'
 import { EvolucaoVendasChart } from '@/components/dashboard/evolucao-vendas-chart'
 import { VendasPorHoraChart } from '@/components/dashboard/vendas-por-hora-chart'
 import { VendasPorCanalChart } from '@/components/dashboard/vendas-por-canal-chart'
-import { FiltroPeriodo } from '@/components/dashboard/vendas-filtros'
+import { FiltroComparacao, FiltroPeriodo } from '@/components/dashboard/vendas-filtros'
 import { FiltrosDrawer } from '@/components/dashboard/filtros-drawer'
 import { RankingProdutos } from '@/components/dashboard/ranking-produtos'
 import { RankingBarChart } from '@/components/dashboard/ranking-bar-chart'
@@ -24,7 +24,7 @@ import { useCanaisVenda } from '@/hooks/use-canais-venda'
 import { useSituacoesPedido } from '@/hooks/use-situacoes-pedido'
 import { descreverSelecaoSituacoes, nomesDoPadrao } from '@/components/filtros/filtro-situacoes'
 import { useRankingProdutos, type OrdenarRankingPor } from '@/hooks/use-ranking-produtos'
-import { obterRangePreset, obterRangeComparacao, rangePadrao, type PeriodoPreset, type RangeData } from '@/lib/date-ranges'
+import { obterRangePreset, obterRangeComparacao, modoComparacaoPadrao, rotuloRange, type ModoComparacao, type PeriodoPreset, type RangeData } from '@/lib/date-ranges'
 import { formatarMoeda, formatarNumero } from '@/lib/formatters'
 
 /** Atualização automática dos dados (sem botão de atualizar): a cada 10 minutos. */
@@ -56,13 +56,16 @@ export default function DashboardPage() {
   const [situacoesPorAba, setSituacoesPorAba] = useState<Partial<Record<AbaDashboard, number[] | null>>>({})
   const [ordenarRankingPor, setOrdenarRankingPor] = useState<OrdenarRankingPor>('faturamento')
 
+  // null = padrão do período (mês atual → mês anterior; demais → período imediatamente anterior).
+  const [modoEscolhido, setModoEscolhido] = useState<ModoComparacao | null>(null)
+  const modoComparacao = modoEscolhido ?? modoComparacaoPadrao(periodo)
+
   const { atual, comparacao } = useMemo(() => {
-    if (periodo === 'mes_atual') return rangePadrao()
     const range = periodo === 'personalizado' ? (rangePersonalizado ?? obterRangePreset(periodo)) : obterRangePreset(periodo)
-    const comp = obterRangeComparacao(range, 'periodo_anterior')
-    return { atual: range, comparacao: comp }
+    return { atual: range, comparacao: obterRangeComparacao(range, modoComparacao) }
   // eslint-disable-next-line react-hooks/exhaustive-deps -- refreshToken força recalcular datas relativas (hoje, mês atual) na atualização automática do modo TV
-  }, [periodo, rangePersonalizado, refreshToken])
+  }, [periodo, rangePersonalizado, modoComparacao, refreshToken])
+  const rotuloPeriodoComparacao = comparacao ? rotuloRange(comparacao) : null
 
   const { canais, loading: carregandoCanais } = useCanaisVenda()
 
@@ -128,6 +131,7 @@ export default function DashboardPage() {
             rangePersonalizado={rangePersonalizado}
             onRangePersonalizadoChange={setRangePersonalizado}
           />
+          <FiltroComparacao modo={modoComparacao} onModoChange={setModoEscolhido} />
           <FiltrosDrawer
             canais={canaisComVenda}
             canaisSelecionados={canaisSelecionados}
@@ -204,6 +208,7 @@ export default function DashboardPage() {
               anterior={kpisComparacao.faturamento_bruto}
               anteriorFormatado={formatarMoeda(kpisComparacao.faturamento_bruto)}
               comComparacao={comComparacao}
+              rotuloComparacao={rotuloPeriodoComparacao}
             />
             <KpiCard
               titulo="Pedidos"
@@ -213,6 +218,7 @@ export default function DashboardPage() {
               anterior={kpisComparacao.total_pedidos}
               anteriorFormatado={formatarNumero(kpisComparacao.total_pedidos)}
               comComparacao={comComparacao}
+              rotuloComparacao={rotuloPeriodoComparacao}
             />
             <KpiCard
               titulo="Ticket médio"
@@ -222,6 +228,7 @@ export default function DashboardPage() {
               anterior={kpisComparacao.ticket_medio}
               anteriorFormatado={formatarMoeda(kpisComparacao.ticket_medio)}
               comComparacao={comComparacao}
+              rotuloComparacao={rotuloPeriodoComparacao}
             />
             <KpiCard
               titulo="Produtos vendidos"
@@ -231,6 +238,7 @@ export default function DashboardPage() {
               anterior={kpisComparacao.total_itens}
               anteriorFormatado={formatarNumero(kpisComparacao.total_itens)}
               comComparacao={comComparacao}
+              rotuloComparacao={rotuloPeriodoComparacao}
             />
           </div>
 
@@ -243,6 +251,7 @@ export default function DashboardPage() {
               anterior={kpisComparacao.faturamento_bruto - kpisComparacao.desconto_total}
               anteriorFormatado={formatarMoeda(kpisComparacao.faturamento_bruto - kpisComparacao.desconto_total)}
               comComparacao={comComparacao}
+              rotuloComparacao={rotuloPeriodoComparacao}
             />
             <KpiCard
               titulo="Itens por pedido"
@@ -252,6 +261,7 @@ export default function DashboardPage() {
               anterior={kpisComparacao.itens_por_pedido}
               anteriorFormatado={kpisComparacao.itens_por_pedido.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}
               comComparacao={comComparacao}
+              rotuloComparacao={rotuloPeriodoComparacao}
             />
             <KpiCard
               titulo="Descontos concedidos"
@@ -261,6 +271,8 @@ export default function DashboardPage() {
               anterior={kpisComparacao.desconto_total}
               anteriorFormatado={formatarMoeda(kpisComparacao.desconto_total)}
               comComparacao={comComparacao}
+              rotuloComparacao={rotuloPeriodoComparacao}
+              melhorQuandoMenor
             />
             <KpiCard
               titulo="Cancelamentos"
@@ -270,6 +282,8 @@ export default function DashboardPage() {
               anterior={kpisComparacao.valor_cancelado}
               anteriorFormatado={formatarMoeda(kpisComparacao.valor_cancelado)}
               comComparacao={comComparacao}
+              rotuloComparacao={rotuloPeriodoComparacao}
+              melhorQuandoMenor
             />
           </div>
 
