@@ -14,7 +14,7 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
 BEGIN
-    PERFORM public.assert_tenant_access(p_schema_name);
+    PERFORM public.assert_modulo_access(p_schema_name, 'dashboard');
     RETURN QUERY EXECUTE format('
         WITH v AS (
             SELECT EXTRACT(HOUR FROM criado_em AT TIME ZONE ''America/Sao_Paulo'')::INT AS h, total

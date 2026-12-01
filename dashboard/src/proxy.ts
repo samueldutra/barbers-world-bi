@@ -11,7 +11,14 @@ function validateCsrf(request: NextRequest): NextResponse | null {
   const host = request.headers.get('host')
   if (!origin) return null
 
-  const originHost = new URL(origin).host
+  // Origin inválido (ex.: "null", de iframes sandbox ou redirects entre origens) era
+  // um 500 no `new URL()`; trata como origem desconhecida → 403.
+  let originHost: string | null = null
+  try {
+    originHost = new URL(origin).host
+  } catch {
+    originHost = null
+  }
   if (originHost !== host) {
     console.warn('[CSRF] Bloqueado — origin diferente do host:', { origin, host, path: request.nextUrl.pathname })
     return NextResponse.json({ error: 'Invalid request origin' }, { status: 403 })

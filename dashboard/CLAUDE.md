@@ -64,7 +64,7 @@ A lista de módulos está em `src/types/modules.ts` (`SYSTEM_MODULES`). Os rótu
 ### Autenticação e acesso
 
 - `src/proxy.ts` — entrypoint do middleware (Next 16 renomeou `middleware.ts` → `proxy.ts`). Aplica CSRF
-  (Origin × Host em métodos mutantes), rate limit em memória (`src/lib/security/rate-limit.ts`) e delega a
+  (Origin × Host em métodos mutantes; Origin inválido, como `null`, dá 403), rate limit em memória (`src/lib/security/rate-limit.ts`) e delega a
   sessão pra `updateSession`.
 - `src/lib/supabase/middleware.ts` (`updateSession`) — refresca a sessão, manda quem não tem sessão pro
   `/login`, derruba conta desativada (`is_active = false`), restringe `/usuarios` a super admin e as páginas aos
@@ -74,6 +74,8 @@ A lista de módulos está em `src/types/modules.ts` (`SYSTEM_MODULES`). Os rótu
   pelo token do mapeamento).
 - `src/lib/supabase/{client,server,admin}.ts` — browser, server (cookies do usuário) e admin (`service_role`).
   O admin **bypassa RLS e as permissões das funções**: só em rotas de API server-side.
+- `next.config.ts` — headers de segurança, incluindo a **Content-Security-Policy** (sem nonce). Integração nova
+  que carrega script, conecta ou abre iframe em outro domínio precisa entrar na CSP, senão o navegador bloqueia.
 - Páginas públicas em `src/app/(auth)/`: `login`, `recuperar-senha`, `redefinir-senha` (layout força tema claro
   via `auth-light`). `src/app/api/auth/{callback,recovery,recuperar-senha}` tratam os links do Supabase.
 - Logout e menu do usuário: `src/components/nav-user.tsx`.
@@ -98,6 +100,11 @@ Aplicar no SQL Editor do Supabase (ou pelo MCP). Cada tela tem o seu arquivo de 
 função nova deve terminar com `REVOKE ALL ON FUNCTION ... FROM PUBLIC, anon;` + `GRANT EXECUTE ... TO authenticated`
 (chamada pelo app) ou só `service_role` (ETL, rotas de API que usam o cliente admin). Conferir com
 `has_function_privilege('anon', oid, 'execute')`.
+
+**Checagem de módulo no banco** (`assert_modulo_access.sql`): além do tenant, `assert_modulo_access(schema, módulo)`
+exige o módulo liberado em `user_authorized_modules` (super admin e service_role passam). Hoje só as RPCs
+exclusivas do Dashboard (KPIs, evolução, vendas por canal/hora, rankings) usam; as compartilhadas com outras telas
+(`situacoes_padrao_dashboard`, `obter_canais_venda`, `obter_situacoes_pedido`) seguem só com `assert_tenant_access`.
 
 ### Dashboard
 
@@ -177,8 +184,9 @@ Nunca commitar valores reais (o `.env.local.example` só tem os nomes).
 - Sem tipos gerados do banco (`database.types.ts`) — os clientes Supabase não são tipados por schema. Gerar com
   `supabase gen types typescript` quando o MCP do Supabase estiver autorizado.
 - Sem testes automatizados (só o CI de tipos/lint/build).
-- Os dados de leads e rotas são acessíveis, via RPC, a qualquer usuário logado: o banco não confere módulo (só as
-  rotas de API que gastam com o Google conferem).
+- Os dados de leads e rotas (e dos demais módulos, exceto o Dashboard) são acessíveis, via RPC, a qualquer usuário
+  logado do cliente: o banco não confere módulo (só as rotas de API que gastam com o Google conferem). Para fechar,
+  trocar `assert_tenant_access` por `assert_modulo_access` nas RPCs de cada módulo.
 - `exceljs` → `uuid`: 2 vulnerabilidades moderadas em dependência de produção que só se resolvem com mudança de
   versão que quebra compatibilidade (risco baixo).
 

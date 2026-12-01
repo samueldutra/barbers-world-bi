@@ -8,6 +8,9 @@
 --
 -- p_situacoes: situações que contam como venda (NULL = situacoes_padrao_dashboard()),
 -- mesmo filtro do dashboard de vendas.
+--
+-- Segurança: exigem o módulo "dashboard" (assert_modulo_access.sql, aplicar antes) e limitam
+-- p_limite a 1..100 (antes não tinha teto: dava pra pedir consultas enormes chamando a RPC direto).
 
 DROP FUNCTION IF EXISTS obter_ranking_produtos(TEXT, DATE, DATE, BIGINT[], TEXT, INTEGER);
 CREATE OR REPLACE FUNCTION obter_ranking_produtos(
@@ -38,7 +41,7 @@ DECLARE
     v_sql TEXT;
     v_ordenar_coluna TEXT;
 BEGIN
-    PERFORM public.assert_tenant_access(p_schema_name);
+    PERFORM public.assert_modulo_access(p_schema_name, 'dashboard');
     v_ordenar_coluna := CASE p_ordenar_por
         WHEN 'unidades' THEN 'unidades_vendidas'
         WHEN 'pedidos' THEN 'pedidos'
@@ -65,7 +68,7 @@ BEGIN
                  (CASE WHEN pv.id_produto IS NULL THEN pv.descricao_item END)
         ORDER BY %I DESC
         LIMIT %L
-    ', p_schema_name, p_schema_name, p_data_inicial, p_data_final, p_canais, p_canais, COALESCE(p_situacoes, situacoes_padrao_dashboard(p_schema_name)), v_ordenar_coluna, p_limite);
+    ', p_schema_name, p_schema_name, p_data_inicial, p_data_final, p_canais, p_canais, COALESCE(p_situacoes, situacoes_padrao_dashboard(p_schema_name)), v_ordenar_coluna, LEAST(GREATEST(COALESCE(p_limite, 10), 1), 100));
 
     RETURN QUERY EXECUTE v_sql;
 END;
@@ -96,7 +99,7 @@ AS $$
 DECLARE
     v_sql TEXT;
 BEGIN
-    PERFORM public.assert_tenant_access(p_schema_name);
+    PERFORM public.assert_modulo_access(p_schema_name, 'dashboard');
     v_sql := format('
         SELECT
             COALESCE(NULLIF(TRIM(p.categoria_descricao), ''''), ''Sem categoria'')::TEXT AS categoria_descricao,
@@ -111,7 +114,7 @@ BEGIN
         GROUP BY COALESCE(NULLIF(TRIM(p.categoria_descricao), ''''), ''Sem categoria'')
         ORDER BY faturamento DESC
         LIMIT %L
-    ', p_schema_name, p_schema_name, p_data_inicial, p_data_final, p_canais, p_canais, COALESCE(p_situacoes, situacoes_padrao_dashboard(p_schema_name)), p_limite);
+    ', p_schema_name, p_schema_name, p_data_inicial, p_data_final, p_canais, p_canais, COALESCE(p_situacoes, situacoes_padrao_dashboard(p_schema_name)), LEAST(GREATEST(COALESCE(p_limite, 10), 1), 100));
 
     RETURN QUERY EXECUTE v_sql;
 END;
@@ -142,7 +145,7 @@ AS $$
 DECLARE
     v_sql TEXT;
 BEGIN
-    PERFORM public.assert_tenant_access(p_schema_name);
+    PERFORM public.assert_modulo_access(p_schema_name, 'dashboard');
     v_sql := format('
         SELECT
             COALESCE(NULLIF(TRIM(p.marca), ''''), ''Sem marca'')::TEXT AS marca,
@@ -157,7 +160,7 @@ BEGIN
         GROUP BY COALESCE(NULLIF(TRIM(p.marca), ''''), ''Sem marca'')
         ORDER BY faturamento DESC
         LIMIT %L
-    ', p_schema_name, p_schema_name, p_data_inicial, p_data_final, p_canais, p_canais, COALESCE(p_situacoes, situacoes_padrao_dashboard(p_schema_name)), p_limite);
+    ', p_schema_name, p_schema_name, p_data_inicial, p_data_final, p_canais, p_canais, COALESCE(p_situacoes, situacoes_padrao_dashboard(p_schema_name)), LEAST(GREATEST(COALESCE(p_limite, 10), 1), 100));
 
     RETURN QUERY EXECUTE v_sql;
 END;
