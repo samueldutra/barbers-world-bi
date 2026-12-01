@@ -119,7 +119,7 @@ AS $$
 DECLARE
     v_sql TEXT;
 BEGIN
-    PERFORM public.assert_tenant_access(p_schema_name);
+    PERFORM public.assert_modulo_access(p_schema_name, 'dashboard');
     v_sql := format('
         WITH pedidos_periodo AS (
             SELECT DISTINCT ON (id_pedido)
@@ -191,7 +191,7 @@ AS $$
 DECLARE
     v_sql TEXT;
 BEGIN
-    PERFORM public.assert_tenant_access(p_schema_name);
+    PERFORM public.assert_modulo_access(p_schema_name, 'dashboard');
     v_sql := format('
         WITH pedidos_periodo AS (
             SELECT DISTINCT ON (id_pedido)
@@ -251,7 +251,7 @@ AS $$
 DECLARE
     v_sql TEXT;
 BEGIN
-    PERFORM public.assert_tenant_access(p_schema_name);
+    PERFORM public.assert_modulo_access(p_schema_name, 'dashboard');
     v_sql := format('
         WITH pedidos_periodo AS (
             SELECT DISTINCT ON (id_pedido)
