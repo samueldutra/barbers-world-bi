@@ -36,8 +36,27 @@ export function EvolucaoVendasChart({ dados, comComparacao }: { dados: EvolucaoC
             <ChartTooltip
               content={
                 <ChartTooltipContent
-                  labelFormatter={(value) => (typeof value === 'string' && value ? formatarData(value) : '')}
-                  formatter={(value) => formatarMoeda(Number(value))}
+                  hideLabel
+                  // O formatter substitui a linha inteira do tooltip (sem ele aparece só o nome da
+                  // série): mostra a legenda, a data de cada ponto e o valor.
+                  formatter={(value, name, item) => {
+                    const ponto = item.payload as EvolucaoComparada
+                    const ehComparacao = name === 'faturamentoComparacao'
+                    const data = ehComparacao ? ponto.dataComparacao : ponto.dataAtual
+                    return (
+                      <div className="flex w-full items-center justify-between gap-4">
+                        <span className="flex items-center gap-1.5 text-muted-foreground">
+                          <span
+                            className="h-0.5 w-3 shrink-0 rounded-full"
+                            style={{ backgroundColor: ehComparacao ? 'var(--color-faturamentoComparacao)' : 'var(--color-faturamentoAtual)' }}
+                          />
+                          {chartConfig[name as keyof typeof chartConfig]?.label ?? name}
+                          {data ? ` (${formatarData(data).slice(0, 5)})` : ''}
+                        </span>
+                        <span className="font-mono font-medium tabular-nums text-foreground">{formatarMoeda(Number(value))}</span>
+                      </div>
+                    )
+                  }}
                 />
               }
             />

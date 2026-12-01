@@ -1,9 +1,9 @@
 /**
  * Períodos rápidos e comparação automática (requisitos seção 1, 3, 4.1, 4.3).
  *
- * Regra de comparação padrão: "período anterior equivalente" — mesmo número de dias do
- * mês anterior, começando no dia 1. Ex.: 01/09 a 12/09 compara com 01/08 a 12/08 (nunca
- * o mês anterior inteiro, pra não comparar mês incompleto com mês completo).
+ * Regra de comparação padrão (ver modoComparacaoPadrao): no mês atual, as mesmas datas do mês
+ * anterior — 01/09 a 12/09 compara com 01/08 a 12/08 (nunca o mês anterior inteiro, pra não
+ * comparar mês incompleto com mês completo). O usuário pode trocar o modo no Dashboard.
  */
 
 export type PeriodoPreset =
@@ -71,6 +71,15 @@ export function obterRangePreset(preset: PeriodoPreset, hoje: Date = new Date())
   }
 }
 
+/** Desloca `n` meses mantendo o dia; se o mês de destino for mais curto, usa o último dia dele
+ * (ex.: 31/03 → 28/02; 29/02/2028 → 28/02/2027). */
+function deslocarMeses(d: Date, n: number): Date {
+  const destino = new Date(d.getFullYear(), d.getMonth() + n, 1)
+  const ultimoDia = new Date(destino.getFullYear(), destino.getMonth() + 1, 0).getDate()
+  destino.setDate(Math.min(d.getDate(), ultimoDia))
+  return destino
+}
+
 /** Dado um range e um modo, calcula o range de comparação (seção 4.3). */
 export function obterRangeComparacao(range: RangeData, modo: ModoComparacao): RangeData | null {
   if (modo === 'sem_comparacao') return null
@@ -78,32 +87,46 @@ export function obterRangeComparacao(range: RangeData, modo: ModoComparacao): Ra
   const duracaoDias = Math.round((range.fim.getTime() - range.inicio.getTime()) / 86_400_000)
 
   if (modo === 'periodo_anterior') {
+    // Os dias imediatamente antes, na mesma quantidade.
     const fim = adicionarDias(range.inicio, -1)
     const inicio = adicionarDias(fim, -duracaoDias)
     return { inicio, fim }
   }
 
   if (modo === 'mes_anterior_equivalente') {
-    // Mesma quantidade de dias corridos do mês, começando no dia 1 do mês anterior.
-    const mesAnterior = new Date(range.inicio.getFullYear(), range.inicio.getMonth() - 1, 1)
-    return { inicio: mesAnterior, fim: adicionarDias(mesAnterior, duracaoDias) }
+    // Mesmas datas, um mês antes. Ex.: 01/09–12/09 → 01/08–12/08. O fim nunca passa do último
+    // dia do mês anterior (antes, em 30/03 a comparação invadia março).
+    return { inicio: deslocarMeses(range.inicio, -1), fim: deslocarMeses(range.fim, -1) }
   }
 
   if (modo === 'ano_anterior_equivalente') {
-    const inicio = new Date(range.inicio.getFullYear() - 1, range.inicio.getMonth(), range.inicio.getDate())
-    const fim = new Date(range.fim.getFullYear() - 1, range.fim.getMonth(), range.fim.getDate())
-    return { inicio, fim }
+    return { inicio: deslocarMeses(range.inicio, -12), fim: deslocarMeses(range.fim, -12) }
   }
 
   return null
 }
 
-/** Range padrão do dashboard ao carregar (seção 1/3): mês atual até hoje, comparado
- * automaticamente com o mesmo intervalo de dias do mês anterior. */
-export function rangePadrao(hoje: Date = new Date()) {
-  const atual = obterRangePreset('mes_atual', hoje)
-  const comparacao = obterRangeComparacao(atual, 'mes_anterior_equivalente')!
-  return { atual, comparacao }
+export const OPCOES_COMPARACAO: { value: ModoComparacao; label: string }[] = [
+  { value: 'periodo_anterior', label: 'vs período anterior' },
+  { value: 'mes_anterior_equivalente', label: 'vs mês anterior' },
+  { value: 'ano_anterior_equivalente', label: 'vs ano anterior' },
+  { value: 'sem_comparacao', label: 'Sem comparação' },
+]
+
+/** Comparação usada enquanto o usuário não escolhe: no mês atual, o mesmo trecho do mês
+ * passado; nos demais períodos, os dias imediatamente anteriores. */
+export function modoComparacaoPadrao(periodo: PeriodoPreset): ModoComparacao {
+  return periodo === 'mes_atual' ? 'mes_anterior_equivalente' : 'periodo_anterior'
+}
+
+/** "01/09 – 12/09" (ou só "01/09" quando é um dia). Inclui o ano quando cruza anos diferentes. */
+export function rotuloRange(range: RangeData): string {
+  const fmt = (d: Date, comAno: boolean) =>
+    d.toLocaleDateString('pt-BR', comAno ? { day: '2-digit', month: '2-digit', year: 'numeric' } : { day: '2-digit', month: '2-digit' })
+  const comAno = range.inicio.getFullYear() !== new Date().getFullYear() || range.fim.getFullYear() !== new Date().getFullYear()
+  return range.inicio.getTime() === range.fim.getTime()
+    ? fmt(range.inicio, comAno)
+    : `${fmt(range.inicio, comAno)} – ${fmt(range.fim, comAno)}`
 }
 
 export function formatarRangeParaAPI(range: RangeData): { data_inicial: string; data_final: string } {

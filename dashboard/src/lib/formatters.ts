@@ -24,12 +24,15 @@ export function formatarPercentual(valor: number): string {
   return `${percentual.format(valor || 0)}%`
 }
 
-export function formatarVariacao(atual: number, anterior: number): { percentual: number; direcao: 'up' | 'down' | 'flat' } {
-  if (!anterior) return { percentual: 0, direcao: 'flat' }
+/** `semBase`: o período de comparação está zerado — não existe percentual (evita mostrar "0,0%"
+ * quando o valor foi de 0 para algo). */
+export function formatarVariacao(atual: number, anterior: number): { percentual: number; direcao: 'up' | 'down' | 'flat'; semBase: boolean } {
+  if (!anterior) return { percentual: 0, direcao: atual > 0 ? 'up' : 'flat', semBase: true }
   const variacao = ((atual - anterior) / anterior) * 100
   return {
     percentual: variacao,
     direcao: variacao > 0.05 ? 'up' : variacao < -0.05 ? 'down' : 'flat',
+    semBase: false,
   }
 }
 
