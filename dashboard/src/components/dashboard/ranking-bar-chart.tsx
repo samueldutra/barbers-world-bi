@@ -4,6 +4,7 @@ import { Bar, BarChart, CartesianGrid, LabelList, XAxis, YAxis, type YAxisTickCo
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart'
 import { formatarMoeda, formatarMoedaAbreviada } from '@/lib/formatters'
+import { classeCorVariacao, textoVariacao, type VariacaoItem } from '@/lib/comparacao-ranking'
 import { RotuloValorBarra } from '@/components/dashboard/rotulo-valor-barra'
 import { CLASSE_LOGO_CANAL } from '@/lib/canais'
 import { useEscalaRem } from '@/hooks/use-escala-rem'
@@ -22,6 +23,10 @@ interface Props<T extends { faturamento: number }> {
   iconeDoItem?: (item: T) => string | null
   /** Mostra "R$ valor (x,xx%)" em cada barra — % sobre a soma de todas as barras. */
   mostrarValorEPercentual?: boolean
+  /** Variação do item contra o período comparado (null = sem comparação). Liga o rótulo e o tooltip. */
+  variacaoDoItem?: (item: T) => VariacaoItem | null
+  /** Datas do período comparado (ex.: "01/10 – 12/10"), citadas no tooltip. */
+  rotuloComparacao?: string | null
 }
 
 const LARGURA_EIXO_ROTULOS = 130
@@ -35,6 +40,8 @@ export function RankingBarChart<T extends { faturamento: number }>({
   onSelecionar,
   iconeDoItem,
   mostrarValorEPercentual,
+  variacaoDoItem,
+  rotuloComparacao,
 }: Props<T>) {
   // Medidas em px dentro do SVG não acompanham o rem; a escala mantém tudo proporcional no modo TV.
   const escala = useEscalaRem()
@@ -42,7 +49,9 @@ export function RankingBarChart<T extends { faturamento: number }>({
   const tamanhoIcone = TAMANHO_ICONE * escala
   const dadosGrafico = [...dados]
     .sort((a, b) => Number(b.faturamento) - Number(a.faturamento))
-    .map((d) => ({ ...d, label: String(d[chaveLabel] ?? '—'), icone: iconeDoItem?.(d) ?? null }))
+    .map((d) => ({ ...d, label: String(d[chaveLabel] ?? '—'), icone: iconeDoItem?.(d) ?? null, variacao: variacaoDoItem?.(d) ?? null }))
+  const variacoes = dadosGrafico.map((d) => d.variacao)
+  const comVariacao = variacoes.some((v) => v !== null)
   const totalFaturamento = dadosGrafico.reduce((soma, d) => soma + Number(d.faturamento || 0), 0)
 
   // Rótulo do eixo com ícone: foreignObject pra usar layout HTML (ícone + texto truncado,
@@ -98,7 +107,24 @@ export function RankingBarChart<T extends { faturamento: number }>({
               />
               <ChartTooltip
                 cursor={{ fill: 'var(--muted)' }}
-                content={<ChartTooltipContent formatter={(value) => formatarMoeda(Number(value))} />}
+                content={
+                  <ChartTooltipContent
+                    formatter={(value, _name, item) => {
+                      const v = (item.payload as { variacao?: VariacaoItem | null }).variacao
+                      return (
+                        <div className="flex w-full flex-col gap-0.5">
+                          <span className="font-mono font-medium tabular-nums text-foreground">{formatarMoeda(Number(value))}</span>
+                          {v && (
+                            <span className="text-muted-foreground">
+                              {v.anterior !== null && <>Antes{rotuloComparacao ? ` (${rotuloComparacao})` : ''}: {formatarMoeda(v.anterior)} · </>}
+                              <span className={classeCorVariacao(v)}>{textoVariacao(v)}</span>
+                            </span>
+                          )}
+                        </div>
+                      )
+                    }}
+                  />
+                }
               />
               <Bar
                 dataKey="faturamento"
@@ -109,8 +135,11 @@ export function RankingBarChart<T extends { faturamento: number }>({
                   if (onSelecionar) onSelecionar(data as unknown as T)
                 }}
               >
-                {mostrarValorEPercentual && (
-                  <LabelList dataKey="faturamento" content={<RotuloValorBarra total={totalFaturamento} />} />
+                {(mostrarValorEPercentual || comVariacao) && (
+                  <LabelList
+                    dataKey="faturamento"
+                    content={<RotuloValorBarra total={totalFaturamento} variacoes={variacoes} mostrarValor={!!mostrarValorEPercentual} />}
+                  />
                 )}
               </Bar>
             </BarChart>
