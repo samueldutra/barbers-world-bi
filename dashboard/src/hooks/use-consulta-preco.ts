@@ -9,11 +9,8 @@ export type EstadoConsulta =
   | { tipo: 'produto'; codigo: string; produto: ProdutoConsulta; leitura: number }
   | { tipo: 'erro'; codigo: string; mensagem: string; naoEncontrado: boolean; leitura: number }
 
-export const SEGUNDOS_PRODUTO = 10
-export const SEGUNDOS_ERRO = 5
-
-/** Estado da tela de consulta: busca no Bling e volta sozinha para a leitura. Uma nova leitura
- * cancela a anterior e substitui o que estiver na tela, sem esperar o tempo acabar. */
+/** Estado da tela de consulta: busca no Bling. O resultado fica na tela até o botão "Nova
+ * consulta" ou uma nova leitura, que cancela a anterior. */
 export function useConsultaPreco() {
   const [estado, setEstado] = useState<EstadoConsulta>({ tipo: 'leitura' })
   const emAndamento = useRef<AbortController | null>(null)
@@ -53,13 +50,6 @@ export function useConsultaPreco() {
       if (!controle.signal.aborted) falhar('Sem resposta. Confira a internet e leia novamente.')
     }
   }, [])
-
-  useEffect(() => {
-    if (estado.tipo !== 'produto' && estado.tipo !== 'erro') return
-    const segundos = estado.tipo === 'produto' ? SEGUNDOS_PRODUTO : SEGUNDOS_ERRO
-    const id = setTimeout(() => setEstado({ tipo: 'leitura' }), segundos * 1000)
-    return () => clearTimeout(id)
-  }, [estado])
 
   useEffect(() => () => emAndamento.current?.abort(), [])
 

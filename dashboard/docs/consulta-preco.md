@@ -1,7 +1,7 @@
 # Consulta de Preço
 
 Tela para um terminal fixo: lê o código de barras (ou SKU digitado) e mostra foto, título, preço de
-venda, estoque total e estoque por depósito. Volta sozinha para a leitura.
+venda, estoque total e estoque por depósito.
 
 ## Dados: tempo real no Bling
 
@@ -24,8 +24,8 @@ Não usa o ETL (que roda poucas vezes por dia). Cada leitura chama a API v3:
 ## Experiência
 
 - O campo fica sempre focado; o leitor "digita" e envia Enter (ou Tab).
-- Uma nova leitura substitui o resultado na hora, sem esperar.
-- Produto fica 10 s na tela; "não encontrado"/erro, 5 s. Barra mostra o tempo restante.
+- O resultado (ou o erro) fica na tela, sem tempo limite: o botão **Nova consulta** volta à tela inicial.
+- Ler outro código substitui o resultado na hora.
 
 ## Montar o terminal
 

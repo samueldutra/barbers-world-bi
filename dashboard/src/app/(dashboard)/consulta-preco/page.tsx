@@ -8,7 +8,7 @@ import { CampoLeitura } from '@/components/consulta-preco/campo-leitura'
 import { ResultadoProduto } from '@/components/consulta-preco/resultado-produto'
 import { useTenant } from '@/contexts/tenant-context'
 import { useTvMode } from '@/contexts/tv-mode-context'
-import { SEGUNDOS_ERRO, SEGUNDOS_PRODUTO, useConsultaPreco } from '@/hooks/use-consulta-preco'
+import { useConsultaPreco } from '@/hooks/use-consulta-preco'
 
 export default function ConsultaPrecoPage() {
   const { estado, consultar, limpar } = useConsultaPreco()
@@ -23,7 +23,7 @@ export default function ConsultaPrecoPage() {
   }, [entrar, sair])
 
   const emLeitura = estado.tipo === 'leitura'
-  const temTempo = estado.tipo === 'produto' || estado.tipo === 'erro'
+  const temResultado = estado.tipo === 'produto' || estado.tipo === 'erro'
 
   return (
     <div className="relative flex flex-1 flex-col items-center gap-6 p-4 pb-8 md:p-8">
@@ -79,18 +79,11 @@ export default function ConsultaPrecoPage() {
         )}
       </div>
 
-      {temTempo && (
-        <div className="sticky bottom-0 mt-auto flex w-full max-w-6xl flex-col gap-2 bg-background py-3">
-          <Button variant="outline" className="h-12 self-center px-6 text-base" onClick={limpar}>
+      {temResultado && (
+        <div className="sticky bottom-0 mt-auto flex w-full max-w-6xl justify-center bg-background py-3">
+          <Button variant="outline" className="h-12 px-6 text-base" onClick={limpar}>
             <X /> Nova consulta
           </Button>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-            <div
-              key={estado.leitura}
-              className="h-full origin-left animate-[esvaziar_linear_forwards] bg-foreground"
-              style={{ animationDuration: `${estado.tipo === 'produto' ? SEGUNDOS_PRODUTO : SEGUNDOS_ERRO}s` }}
-            />
-          </div>
         </div>
       )}
     </div>
