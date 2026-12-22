@@ -428,13 +428,3 @@ html.tv-mode [data-slot="sidebar-gap"] {
 body:has([data-slot="sidebar-wrapper"]) {
   background-color: var(--sidebar);
 }
-
-/* Consulta de preço: barra do tempo que falta para voltar à tela de leitura. */
-@keyframes esvaziar {
-  from {
-    transform: scaleX(1);
-  }
-  to {
-    transform: scaleX(0);
-  }
-}
