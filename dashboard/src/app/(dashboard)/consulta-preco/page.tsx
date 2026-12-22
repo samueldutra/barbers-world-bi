@@ -6,12 +6,14 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { CampoLeitura } from '@/components/consulta-preco/campo-leitura'
 import { ResultadoProduto } from '@/components/consulta-preco/resultado-produto'
+import { useTenant } from '@/contexts/tenant-context'
 import { useTvMode } from '@/contexts/tv-mode-context'
 import { SEGUNDOS_ERRO, SEGUNDOS_PRODUTO, useConsultaPreco } from '@/hooks/use-consulta-preco'
 
 export default function ConsultaPrecoPage() {
   const { estado, consultar, limpar } = useConsultaPreco()
   const { tvMode, entrar, sair } = useTvMode()
+  const { tenant, tenants } = useTenant()
 
   // Terminal fixo: favoritar /consulta-preco?terminal=1 já abre sem menu nem cabeçalho. A tela
   // cheia do navegador exige um clique (ou o modo quiosque do Chrome).
@@ -25,7 +27,9 @@ export default function ConsultaPrecoPage() {
 
   return (
     <div className="relative flex flex-1 flex-col items-center gap-6 p-4 pb-8 md:p-8">
-      <div className="flex w-full justify-end">
+      <div className="flex w-full items-center justify-end gap-3">
+        {/* Quem atende mais de um cliente precisa ver em qual conta do Bling está consultando. */}
+        {tenants.length > 1 && tenant && <span className="mr-auto text-sm text-muted-foreground">Cliente: {tenant.nome}</span>}
         <Button variant="ghost" size="sm" onClick={tvMode ? sair : entrar}>
           {tvMode ? <Minimize /> : <Maximize />}
           {tvMode ? 'Sair do modo terminal' : 'Modo terminal'}
