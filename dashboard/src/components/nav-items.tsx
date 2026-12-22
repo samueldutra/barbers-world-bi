@@ -2,6 +2,7 @@ import {
   IconDashboard,
   IconLink,
   IconCategory,
+  IconBarcode,
   IconBuildingStore,
   IconMapPin,
   IconReportAnalytics,
@@ -33,6 +34,7 @@ export const navMain: NavItem[] = [
       { title: "Gestão de Produtos", url: "/gestao-produtos" },
     ],
   },
+  { id: "consulta-preco", title: "Consulta de Preço", url: "/consulta-preco", icon: IconBarcode },
   { id: "relatorio-clientes", title: "Clientes", url: "/relatorio-clientes", icon: IconUsersGroup },
   { id: "conferencia-precos", title: "Conferência de Preços", url: "/conferencia-precos", icon: IconTags },
   {

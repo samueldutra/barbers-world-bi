@@ -18,6 +18,7 @@ export const SYSTEM_MODULES: SystemModule[] = [
   { id: 'marca-categoria', label: 'Conferência de Marca e Categoria', url: '/marca-categoria' },
   { id: 'canais-venda', label: 'Canais de Venda', url: '/canais-venda' },
   { id: 'prospeccao', label: 'Prospecção de Leads', url: '/prospeccao' },
+  { id: 'consulta-preco', label: 'Consulta de Preço', url: '/consulta-preco' },
 ]
 
 export const MODULE_IDS: string[] = SYSTEM_MODULES.map((m) => m.id)
