@@ -26,6 +26,14 @@ export function contaBlingDoTenant(tenant: { slug: string; conta_bling: string |
   return tenant.conta_bling || tenant.slug
 }
 
+/** A conta do Bling não está conectada (sem token, ou o Bling recusa a renovação). `motivo` é
+ * o texto do próprio Bling, sem dados sensíveis, para mostrar a quem opera a tela. */
+export class ErroConexaoBling extends Error {
+  constructor(message: string, public motivo: string) {
+    super(message)
+  }
+}
+
 async function lerTokens(conta: string): Promise<LinhaOAuth> {
   const { data, error } = await getAdminClient()
     .from('bling_oauth')
@@ -33,7 +41,10 @@ async function lerTokens(conta: string): Promise<LinhaOAuth> {
     .eq('conta', conta)
     .single()
   if (error || !data) {
-    throw new Error(`Token do Bling não encontrado para a conta '${conta}' (public.bling_oauth).`)
+    throw new ErroConexaoBling(
+      `Token do Bling não encontrado para a conta '${conta}' (public.bling_oauth).`,
+      'conta ainda não autorizada'
+    )
   }
   return data as LinhaOAuth
 }
@@ -75,7 +86,9 @@ async function renovarToken(conta: string, atual: LinhaOAuth): Promise<string> {
     // Provável corrida com o ETL: ele renovou antes e o nosso refresh_token já não vale.
     const relida = await lerTokens(conta)
     if (relida.refresh_token !== atual.refresh_token && tokenValido(relida)) return relida.access_token
-    throw new Error(`Falha ao renovar o token do Bling (${resp.status}).`)
+    const corpo = (await resp.json().catch(() => null)) as { error?: { message?: string } } | null
+    const motivo = corpo?.error?.message || `erro ${resp.status}`
+    throw new ErroConexaoBling(`Falha ao renovar o token do Bling (${resp.status}): ${motivo}`, motivo)
   }
 
   const tokens = (await resp.json()) as { access_token: string; refresh_token: string; expires_in: number }

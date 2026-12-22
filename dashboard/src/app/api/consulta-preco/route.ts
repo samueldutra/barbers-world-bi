@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { autorizarModulo } from '@/lib/api/autorizar-modulo'
-import { contaBlingDoTenant, ErroBling } from '@/lib/bling'
+import { contaBlingDoTenant, ErroBling, ErroConexaoBling } from '@/lib/bling'
 import { consultarProduto } from '@/lib/consulta-preco'
 
 export const dynamic = 'force-dynamic'
@@ -22,10 +22,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ produto }, { headers: { 'Cache-Control': 'no-store' } })
   } catch (e) {
     console.error('[consulta-preco] Falha na consulta ao Bling:', e)
-    const limite = e instanceof ErroBling && e.status === 429
-    return NextResponse.json(
-      { error: limite ? 'O Bling está ocupado. Leia o código novamente.' : 'Não foi possível consultar o Bling agora.' },
-      { status: 502 }
-    )
+    let mensagem = 'Não foi possível consultar o Bling agora.'
+    if (e instanceof ErroBling && e.status === 429) mensagem = 'O Bling está ocupado. Leia o código novamente.'
+    else if (e instanceof ErroConexaoBling) mensagem = `Bling de ${tenant.nome} sem conexão: ${e.motivo}.`
+    return NextResponse.json({ error: mensagem }, { status: 502 })
   }
 }
