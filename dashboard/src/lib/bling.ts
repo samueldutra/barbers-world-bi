@@ -187,3 +187,11 @@ export async function alterarCodigoProduto(conta: string, idProduto: number, cod
     throw new ErroBling(mensagemErroBling(corpo, resp.status), resp.status)
   }
 }
+
+/** GET genérico (renova token e respeita o limite de requisições). Devolve o campo `data`. */
+export async function blingGet<T>(conta: string, path: string): Promise<T> {
+  const resp = await blingFetch(conta, path, { method: 'GET' })
+  const corpo = await resp.json().catch(() => null)
+  if (!resp.ok) throw new ErroBling(mensagemErroBling(corpo, resp.status), resp.status)
+  return (corpo as { data: T }).data
+}
