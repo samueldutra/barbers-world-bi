@@ -13,8 +13,8 @@ ALTER TABLE public.canais_apps DROP CONSTRAINT IF EXISTS canais_apps_plataforma_
 ALTER TABLE public.canais_apps
     ADD CONSTRAINT canais_apps_plataforma_check CHECK (plataforma IN ('mercado-livre', 'nuvemshop', 'shopee'));
 
--- App Shopee de um cliente (ex.: invento3d). Use a partner_key de PRODUÇÃO (a do sandbox é outra):
+-- App Shopee de um cliente (troque <slug> pelo slug do cliente). Use a partner_key de PRODUÇÃO (a do sandbox é outra):
 --   INSERT INTO public.canais_apps (tenant_id, plataforma, app_id, client_secret)
---   SELECT id, 'shopee', '<PARTNER_ID>', '<PARTNER_KEY>' FROM public.tenants WHERE slug = 'invento3d'
+--   SELECT id, 'shopee', '<PARTNER_ID>', '<PARTNER_KEY>' FROM public.tenants WHERE slug = '<slug>'
 --   ON CONFLICT (tenant_id, plataforma) DO UPDATE SET app_id = EXCLUDED.app_id,
 --     client_secret = EXCLUDED.client_secret, updated_at = now();
