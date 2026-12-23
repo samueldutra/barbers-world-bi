@@ -14,7 +14,7 @@ autorizada é uma linha de `public.canais_integracoes` (`plataforma='shopee'`, `
 - Vencida a autorização (365 dias no máximo, `canais_integracoes.autorizacao_expira_em`) ou recusado o refresh, o canal vira `erro`
   e o lojista precisa **Reconectar**.
 
-## Passo a passo (cliente novo, ex.: Invento3d)
+## Passo a passo (cliente novo)
 
 1. O cliente cria a conta de desenvolvedor em open.shopee.com e, em Console › App, um app **Seller In-House System**
    (vendedor com CNPJ; a categoria não muda depois). Guardar `partner_id` e `partner_key` do sandbox; testar na API Test Tool.

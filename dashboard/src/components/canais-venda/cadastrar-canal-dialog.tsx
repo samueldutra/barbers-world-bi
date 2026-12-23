@@ -155,7 +155,7 @@ export function CadastrarCanalDialog({ open, onOpenChange, configs, onCadastrar 
               <Label htmlFor="nome-canal">Nome do canal</Label>
               <Input
                 id="nome-canal"
-                placeholder={ehShopee ? 'Ex.: Shopee — Invento3d' : ehML ? 'Ex.: Mercado Livre — Barbers World' : 'Ex.: Nuvemshop — Loja Barbers World'}
+                placeholder={ehShopee ? 'Ex.: Shopee — Barbers World' : ehML ? 'Ex.: Mercado Livre — Barbers World' : 'Ex.: Nuvemshop — Loja Barbers World'}
                 value={nome}
                 maxLength={80}
                 onChange={(e) => setNome(e.target.value)}
